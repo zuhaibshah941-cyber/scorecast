@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ScoreCast — Live Cricket Scoring</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --night: #071812;
+    --panel: #0F241D;
+    --panel-raised: #16332A;
+    --panel-line: rgba(246,248,244,0.09);
+    --floodlight: #F6F8F4;
+    --mist: #9FB6AC;
+    --gold: #F2B441;
+    --gold-deep: #C98A1F;
+    --live-red: #E1483C;
+    --font-hero: 'Bebas Neue', sans-serif;
+    --font-display: 'Oswald', sans-serif;
+    --font-body: 'Inter', sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; min-height:100%; font-family: var(--font-body); }
+  body{ background: transparent; }
+  body.app-mode{
+    background:
+      radial-gradient(ellipse 800px 500px at 50% -10%, rgba(242,180,65,0.10), transparent 60%),
+      radial-gradient(ellipse 900px 700px at 50% 110%, rgba(20,60,45,0.5), transparent 60%),
+      var(--night);
+    color: var(--floodlight);
+    min-height: 100vh;
+  }
+  body.display-mode{ background: transparent; }
+  .view{ display:none; }
+  .view.active{ display:block; }
+
+  ::selection{ background: var(--gold); color: var(--night); }
+
+  .shell{ max-width: 480px; margin:0 auto; padding: 22px 16px 70px; }
+  .eyebrow{ font-family: var(--font-display); font-size:11px; font-weight:600; letter-spacing:0.22em; text-transform:uppercase; color: var(--mist); }
+  .app-title{ font-family: var(--font-hero); font-size:42px; letter-spacing:0.02em; color: var(--floodlight); line-height:1; margin: 4px 0 2px; }
+  .app-title span{ color: var(--gold); }
+  .app-sub{ font-size:12.5px; color: var(--mist); margin-bottom:22px; }
+
+  .back-row{ display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+  .btn-back{
+    display:flex; align-items:center; gap:6px; font-family: var(--font-body); font-size:12.5px; font-weight:600; color: var(--mist);
+    background: var(--panel); border:1px solid var(--panel-line); border-radius:20px; padding:7px 13px 7px 10px; cursor:pointer;
+  }
+  .btn-back:active{ background: var(--panel-raised); }
+
+  .card{
+    background: linear-gradient(180deg, var(--panel) 0%, rgba(15,36,29,0.85) 100%);
+    border:1px solid var(--panel-line); border-radius:16px; padding:18px; margin-bottom:14px; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  }
+  .card h3{
+    margin:0 0 14px; font-family: var(--font-display); font-size:12.5px; letter-spacing:0.12em; text-transform:uppercase; color: var(--gold); font-weight:600;
+    display:flex; align-items:center; gap:8px;
+  }
+  .card h3::before{ content:''; width:3px; height:13px; background: var(--gold); border-radius:2px; display:inline-block; }
+
+  .mini-mirror{ display:flex; align-items:center; justify-content:space-between; padding: 6px 2px; }
+  .mini-team{ display:flex; align-items:center; gap:9px; }
+  .badge{
+    width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-display); font-weight:700; font-size:12px; color:#fff; border: 2px solid rgba(255,255,255,0.25); flex-shrink:0;
+  }
+  .mini-team .txt .code{ font-family: var(--font-display); font-size:13px; font-weight:600; }
+  .mini-team .txt .runs{ font-family: var(--font-hero); font-size:24px; line-height:1; }
+  .mini-vs{ font-size:10px; color:var(--mist); text-transform:uppercase; letter-spacing:0.1em; }
+
+  .action-tile{
+    display:flex; align-items:center; gap:14px; background: var(--panel-raised); border:1px solid var(--panel-line);
+    border-radius:16px; padding:18px; margin-bottom:12px; cursor:pointer; text-decoration:none; color:inherit; width:100%; font-family:inherit; text-align:left;
+  }
+  .action-tile:active{ transform: scale(0.99); }
+  .action-tile .icon{ width:46px; height:46px; border-radius:12px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:20px; }
+  .action-tile.primary .icon{ background: rgba(242,180,65,0.16); }
+  .action-tile.secondary .icon{ background: rgba(159,182,172,0.14); }
+  .action-tile .txt{ flex:1; }
+  .action-tile .txt .t1{ font-family: var(--font-display); font-size:15.5px; font-weight:600; margin-bottom:2px; }
+  .action-tile .txt .t2{ font-size:12px; color: var(--mist); line-height:1.4; }
+  .action-tile .chev{ color: var(--mist); font-size:18px; }
+
+  .link-box{ display:flex; gap:8px; margin-top:6px; }
+  .link-box input{
+    flex:1; background: var(--night); border:1px solid var(--panel-line); color: var(--floodlight);
+    border-radius:9px; padding:11px 12px; font-size:12px; font-family: var(--font-body); min-width:0;
+  }
+  .btn-copy{ background: var(--gold); color: var(--night); border:none; border-radius:9px; padding: 0 16px; font-weight:700; font-size:13px; cursor:pointer; white-space:nowrap; }
+  .btn-copy.copied{ background: #5FBF7F; }
+
+  .link-label{ font-size:10.5px; color: var(--mist); text-transform:uppercase; letter-spacing:0.06em; margin: 14px 0 6px; font-weight:600; }
+  .link-label:first-child{ margin-top:0; }
+
+  .steps{ margin-top:14px; padding-top:14px; border-top:1px dashed var(--panel-line); }
+  .step{ display:flex; gap:10px; font-size:12.5px; color: var(--mist); margin-bottom:10px; line-height:1.5; }
+  .step .n{
+    width:20px; height:20px; border-radius:50%; background: var(--panel); border:1px solid var(--panel-line); color: var(--gold);
+    font-family: var(--font-display); font-size:11px; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .step b{ color: var(--floodlight); }
+
+  .footnote{ text-align:center; font-size:11px; color: var(--mist); margin-top:20px; line-height:1.6; }
+  .footnote b{ color: var(--gold); }
+
+  .btn-big{
+    width:100%; padding:15px; border-radius:12px; border:none; background: var(--gold); color: var(--night);
+    font-family: var(--font-display); font-weight:600; font-size:14.5px; letter-spacing:0.02em; cursor:pointer; margin-bottom:10px;
+  }
+  .btn-big:active{ background: var(--gold-deep); }
+  .btn-ghost{
+    width:100%; padding:13px; border-radius:12px; border:1px solid var(--panel-line); background: transparent; color: var(--mist);
+    font-family: var(--font-body); font-weight:600; font-size:13px; cursor:pointer;
+  }
+
+  .status-msg{ font-size:12px; text-align:center; padding: 8px; color: var(--mist); }
+  .status-msg.err{ color: #F3A79E; }
+  .status-msg.ok{ color: #8FDBA8; }
+
+  /* control panel */
+  .sync-pill{ display:inline-flex; align-items:center; gap:6px; font-size:11px; color: var(--mist); margin-bottom:14px; }
+  .sync-dot{ width:6px; height:6px; border-radius:50%; background: var(--mist); }
+  .sync-dot.ok{ background:#5FBF7F; }
+
+  .mirror{ display:flex; align-items:center; justify-content:space-between; padding:4px 2px 14px; border-bottom:1px solid var(--panel-line); margin-bottom:14px; }
+  .mirror-team{ display:flex; flex-direction:column; gap:2px; }
+  .mirror-team.right{ align-items:flex-end; }
+  .mirror-team .code{ font-family: var(--font-display); font-size:14px; font-weight:600; color: var(--mist); }
+  .mirror-team .runs{ font-family: var(--font-hero); font-size:34px; letter-spacing:0.01em; }
+  .mirror-team .overs{ font-size:11px; color: var(--mist); }
+  .mirror-vs{ font-family: var(--font-display); font-size:11px; color: var(--mist); }
+  .target-line{ font-size:12px; color: var(--gold); font-weight:600; }
+
+  .field-row{ display:flex; gap:10px; margin-bottom:11px; }
+  .field{ flex:1; display:flex; flex-direction:column; gap:5px; }
+  .field label{ font-size:10.5px; color: var(--mist); text-transform:uppercase; letter-spacing:0.05em; }
+  .field input, .field select{
+    background: var(--night); border:1px solid var(--panel-line); color: var(--floodlight); border-radius:9px; padding:10px 11px; font-size:14px; font-family: var(--font-body);
+  }
+  .field input[type=color]{ padding:3px; height:40px; cursor:pointer; }
+
+  .batting-toggle{ display:flex; gap:8px; margin-bottom:10px; }
+  .batting-toggle button{
+    flex:1; padding:10px; border-radius:9px; border:1px solid var(--panel-line); background: var(--night); color: var(--mist);
+    font-family: var(--font-body); font-weight:600; font-size:13px; cursor:pointer;
+  }
+  .batting-toggle button.active{ background: var(--gold); color: var(--night); border-color: var(--gold); }
+
+  .btn-inningsw{ width:100%; padding:10px; border-radius:9px; border:1px solid var(--panel-line); background: var(--night); color: var(--mist); font-size:12px; font-weight:600; cursor:pointer; }
+
+  .grid-runs{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:12px; }
+  .btn-run{
+    font-family: var(--font-hero); font-size:26px; letter-spacing:0.02em; padding:16px 0; border-radius:12px; border:1px solid var(--panel-line);
+    background: var(--night); color: var(--floodlight); cursor:pointer;
+  }
+  .btn-run:active{ background: var(--gold); color: var(--night); }
+  .btn-run.boundary{ color: var(--gold); border-color: rgba(242,180,65,0.35); }
+
+  .row-extras{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:11px; }
+  .btn-extra{ font-size:11.5px; font-weight:600; padding:11px 0; border-radius:9px; border:1px solid var(--panel-line); background: var(--night); color: var(--mist); cursor:pointer; }
+  .btn-extra:active{ background: var(--panel-raised); }
+
+  .row-actions{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .btn-wicket{
+    font-family: var(--font-display); font-weight:600; font-size:14.5px; padding:13px 0; border-radius:10px; border:1px solid rgba(225,72,60,0.4);
+    background: rgba(225,72,60,0.14); color:#F3A79E; cursor:pointer;
+  }
+  .btn-undo{ font-weight:600; font-size:13px; padding:13px 0; border-radius:10px; border:1px solid var(--panel-line); background: var(--night); color: var(--mist); cursor:pointer; }
+
+  .over-preview{ display:flex; gap:6px; margin:13px 2px 2px; flex-wrap:wrap; }
+  .chip{
+    width:27px; height:27px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700;
+    font-family: var(--font-display); background: var(--night); color: var(--mist); border:1px solid var(--panel-line);
+  }
+  .chip.four{ background: rgba(242,180,65,0.16); color: var(--gold); border-color: rgba(242,180,65,0.4); }
+  .chip.six{ background: var(--gold); color: var(--night); }
+  .chip.wicket{ background: var(--live-red); color:#fff; }
+  .chip.extra{ background: transparent; color: var(--mist); border-style:dashed; }
+
+  .danger-zone{ margin-top:18px; text-align:center; }
+  .btn-reset{ background:none; border:none; color: rgba(225,72,60,0.7); font-size:12px; text-decoration:underline; cursor:pointer; }
+
+  /* display / overlay */
+  .overlay-stage{ position:fixed; inset:0; display:flex; align-items:flex-end; justify-content:center; padding-bottom:4%; font-family: var(--font-body); }
+  .bug{
+    width:min(92vw,760px); border-radius:14px; overflow:hidden; background: linear-gradient(180deg, #123328 0%, #0A2018 100%);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.5); border:1px solid rgba(246,248,244,0.10); position:relative;
+  }
+  .bug::before{ content:''; position:absolute; inset:0; pointer-events:none; background: radial-gradient(600px 80px at 15% 0%, rgba(242,180,65,0.10), transparent 70%); }
+  .bug-title{ display:flex; align-items:center; gap:8px; padding:7px 16px; background: rgba(0,0,0,0.28); position:relative; z-index:1; }
+  .live-tag{
+    display:flex; align-items:center; gap:5px; font-family:var(--font-display); font-size:10px; font-weight:700; letter-spacing:0.1em; color:#fff;
+    background: var(--live-red); padding:2px 8px 2px 6px; border-radius:20px;
+  }
+  .live-dot{ width:6px; height:6px; border-radius:50%; background:#fff; animation: pulse 1.6s infinite; }
+  @keyframes pulse{ 0%{box-shadow:0 0 0 0 rgba(255,255,255,0.6);} 70%{box-shadow:0 0 0 7px rgba(255,255,255,0);} 100%{box-shadow:0 0 0 0 rgba(255,255,255,0);} }
+  .match-title{ font-size:11.5px; letter-spacing:0.05em; color: var(--mist); text-transform:uppercase; }
+
+  .bug-main{ display:flex; align-items:stretch; position:relative; z-index:1; }
+  .team-block{ flex:1; display:flex; align-items:center; gap:11px; padding:12px 16px; position:relative; }
+  .team-block.b{ flex-direction:row-reverse; text-align:right; }
+  .team-block.batting{ background: rgba(246,248,244,0.05); }
+  .team-block.batting::after{ content:''; position:absolute; left:16px; right:16px; bottom:0; height:2px; background: var(--gold); }
+  .badge-lg{
+    width:40px; height:40px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-display); font-weight:700; font-size:13px; color:#fff; border:2px solid rgba(255,255,255,0.3);
+  }
+  .team-info{ display:flex; flex-direction:column; }
+  .team-code{ font-family: var(--font-display); font-weight:600; font-size:14px; letter-spacing:0.03em; color: var(--floodlight); }
+  .team-score{ font-family: var(--font-hero); font-size:32px; letter-spacing:0.01em; color: var(--floodlight); line-height:1; }
+  .team-score small{ font-size:16px; font-weight:500; color: var(--mist); margin:0 3px; font-family: var(--font-display); }
+  .team-overs{ font-size:10.5px; color: var(--mist); margin-top:2px; }
+
+  .bug-divider{ width:1px; background: rgba(246,248,244,0.14); margin:10px 0; }
+
+  .bug-foot{ display:flex; align-items:center; justify-content:space-between; padding:8px 16px 10px; background: rgba(0,0,0,0.22); gap:10px; position:relative; z-index:1; }
+  .this-over{ display:flex; gap:5px; align-items:center; }
+  .this-over .label{ font-size:9.5px; color: var(--mist); margin-right:6px; text-transform:uppercase; letter-spacing:0.08em; font-weight:600; }
+  .ball{
+    width:19px; height:19px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:700;
+    font-family: var(--font-display); background: rgba(246,248,244,0.12); color: var(--floodlight);
+  }
+  .ball.four{ background: var(--gold); color: var(--night); }
+  .ball.six{ background:#fff; color: var(--night); }
+  .ball.wicket{ background: var(--live-red); color:#fff; }
+  .ball.extra{ background:transparent; border:1px dashed rgba(246,248,244,0.35); color: var(--mist); }
+  .status-line{ font-size:11px; color: var(--gold); font-weight:600; white-space:nowrap; }
+
+  .status-banner{ padding:20px; text-align:center; font-family: var(--font-hero); font-size:22px; letter-spacing:0.05em; color: var(--floodlight); text-transform:uppercase; position:relative; z-index:1; }
+
+  @media (max-width:480px){
+    .team-score{ font-size:26px; } .team-code{ font-size:12px; } .ball{ width:16px; height:16px; font-size:8.5px; } .app-title{ font-size:34px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<div id="homeView" class="view">
+  <div class="shell">
+    <div class="eyebrow">Control Room</div>
+    <div class="app-title">Score<span>Cast</span></div>
+    <div class="app-sub">Ek permanent link, hamesha yahin se match control karo aur broadcast se connect karo.</div>
+
+    <div class="card" id="homeMirrorCard" style="display:none;">
+      <h3>Match Chal Raha Hai</h3>
+      <div class="mini-mirror">
+        <div class="mini-team">
+          <div class="badge" id="hmBadgeA"></div>
+          <div class="txt"><div class="code" id="hmCodeA"></div><div class="runs" id="hmRunsA"></div></div>
+        </div>
+        <div class="mini-vs">VS</div>
+        <div class="mini-team">
+          <div class="txt" style="text-align:right;"><div class="code" id="hmCodeB"></div><div class="runs" id="hmRunsB"></div></div>
+          <div class="badge" id="hmBadgeB"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- shown when NO match exists yet on this URL -->
+    <div class="card" id="noMatchCard">
+      <h3>Naya Match Shuru Karein</h3>
+      <div style="font-size:12.5px; color:var(--mist); line-height:1.6; margin-bottom:14px;">
+        Button dabate hi aapke liye ek match ban jayega aur do links milenge — ek aapke scoring ke liye, ek broadcaster ke liye.
+      </div>
+      <button class="btn-big" id="createMatchBtn">Match Banao</button>
+      <div class="status-msg" id="createStatus"></div>
+    </div>
+
+    <!-- shown once a match exists on this URL -->
+    <div id="matchLinksBlock" style="display:none;">
+      <button class="action-tile primary" id="goControlBtn">
+        <div class="icon">🏏</div>
+        <div class="txt">
+          <div class="t1">Scoring Panel Kholein</div>
+          <div class="t2">Yahan se har ball ka score, wicket, extras control karo</div>
+        </div>
+        <div class="chev">›</div>
+      </button>
+
+      <div class="action-tile secondary" style="cursor:default;">
+        <div class="icon">📡</div>
+        <div class="txt">
+          <div class="t1">Overlay Link (Prism ke liye)</div>
+          <div class="t2">Ye link broadcaster ke Prism Live Studio mein "Web" source ki tarah paste hoga</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:-4px;">
+        <div class="link-label">Aapka Scoring Link (bookmark kar lein)</div>
+        <div class="link-box">
+          <input type="text" id="scoringLinkInput" readonly>
+          <button class="btn-copy" id="copyScoringBtn">Copy</button>
+        </div>
+        <div class="link-label">Overlay Link (broadcaster ko dein)</div>
+        <div class="link-box">
+          <input type="text" id="overlayLinkInput" readonly>
+          <button class="btn-copy" id="copyOverlayBtn">Copy</button>
+        </div>
+        <div class="steps">
+          <div class="step"><span class="n">1</span><span>Broadcaster <b>Prism Live Studio</b> kholay → <b>My Studio</b> → <b>Widget</b> → <b>Web</b></span></div>
+          <div class="step"><span class="n">2</span><span>Overlay Link uss URL field mein paste kare aur save kare</span></div>
+          <div class="step"><span class="n">3</span><span>Scoreboard unki live video par show hone lag jayega — resize/position kar sakte hain</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footnote">Ye page <b>bookmark</b> kar lein — jab bhi kholenge, yahin se scoring shuru kar sakte hain.</div>
+  </div>
+</div>
+
+<!-- ============ CONTROL PANEL ============ -->
+<div id="controlView" class="view">
+  <div class="shell">
+    <div class="back-row">
+      <button class="btn-back" id="goHomeBtn">← Home</button>
+      <div class="sync-pill"><span class="sync-dot" id="syncDot"></span><span id="syncText">Connecting…</span></div>
+    </div>
+
+    <div class="card" id="mirrorCard">
+      <div class="mirror">
+        <div class="mirror-team" id="mirrorA">
+          <span class="code">TM A</span><span class="runs">0/0</span><span class="overs">0.0 ov</span>
+        </div>
+        <div class="mirror-vs">VS</div>
+        <div class="mirror-team right" id="mirrorB">
+          <span class="code">TM B</span><span class="runs">0/0</span><span class="overs">0.0 ov</span>
+        </div>
+      </div>
+      <div class="target-line" id="targetLine" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+      <h3>Match Setup</h3>
+      <div class="field-row">
+        <div class="field"><label>Team A name</label><input type="text" id="nameA" maxlength="24" placeholder="Team A"></div>
+        <div class="field" style="flex:0 0 68px;"><label>Short</label><input type="text" id="shortA" maxlength="4" placeholder="TMA"></div>
+        <div class="field" style="flex:0 0 52px;"><label>Color</label><input type="color" id="colorA" value="#D6483C"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Team B name</label><input type="text" id="nameB" maxlength="24" placeholder="Team B"></div>
+        <div class="field" style="flex:0 0 68px;"><label>Short</label><input type="text" id="shortB" maxlength="4" placeholder="TMB"></div>
+        <div class="field" style="flex:0 0 52px;"><label>Color</label><input type="color" id="colorB" value="#2F7BC4"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Match title (overlay pe show hoga)</label><input type="text" id="matchTitle" maxlength="40" placeholder="e.g. Tapeball Cup — Final"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Status</label>
+          <select id="statusSelect">
+            <option value="live">Live</option>
+            <option value="break">Innings Break</option>
+            <option value="rain">Rain Delay</option>
+            <option value="ended">Match Ended</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Now Batting</h3>
+      <div class="batting-toggle">
+        <button id="battingABtn" class="active">Team A</button>
+        <button id="battingBBtn">Team B</button>
+      </div>
+      <button class="btn-inningsw" id="switchInningsBtn">Start 2nd Innings (target set ho jayega)</button>
+    </div>
+
+    <div class="card">
+      <h3>Score This Ball</h3>
+      <div class="grid-runs">
+        <button class="btn-run" data-run="0">0</button>
+        <button class="btn-run" data-run="1">1</button>
+        <button class="btn-run" data-run="2">2</button>
+        <button class="btn-run" data-run="3">3</button>
+        <button class="btn-run boundary" data-run="4">4</button>
+        <button class="btn-run boundary" data-run="6">6</button>
+      </div>
+      <div class="row-extras">
+        <button class="btn-extra" data-extra="wd">Wide +1</button>
+        <button class="btn-extra" data-extra="nb">No Ball +1</button>
+        <button class="btn-extra" data-extra="b1">Bye +1</button>
+        <button class="btn-extra" data-extra="lb1">Leg Bye +1</button>
+      </div>
+      <div class="row-actions">
+        <button class="btn-wicket" id="wicketBtn">Wicket</button>
+        <button class="btn-undo" id="undoBtn">Undo Last Ball</button>
+      </div>
+      <div class="over-preview" id="overPreview"></div>
+    </div>
+
+    <div class="danger-zone">
+      <button class="btn-reset" id="resetBtn">Reset entire match</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DISPLAY / OVERLAY ============ -->
+<div id="displayView" class="view">
+  <div class="overlay-stage">
+    <div class="bug">
+      <div class="bug-title">
+        <span class="live-tag" id="liveTag"><span class="live-dot"></span>LIVE</span>
+        <span class="match-title" id="matchTitleText"></span>
+      </div>
+      <div id="bugMainWrap">
+        <div class="bug-main">
+          <div class="team-block" id="blockA">
+            <div class="badge-lg" id="badgeA"></div>
+            <div class="team-info">
+              <span class="team-code" id="codeA">TM A</span>
+              <span class="team-score" id="scoreA">0<small>/0</small></span>
+              <span class="team-overs" id="oversA">0.0 ov</span>
+            </div>
+          </div>
+          <div class="bug-divider"></div>
+          <div class="team-block b" id="blockB">
+            <div class="badge-lg" id="badgeB"></div>
+            <div class="team-info">
+              <span class="team-code" id="codeB">TM B</span>
+              <span class="team-score" id="scoreB">0<small>/0</small></span>
+              <span class="team-overs" id="oversB">0.0 ov</span>
+            </div>
+          </div>
+        </div>
+        <div class="bug-foot">
+          <div class="this-over" id="thisOverWrap">
+            <span class="label">This Over</span>
+            <div id="ballChips" style="display:flex; gap:5px;"></div>
+          </div>
+          <div class="status-line" id="statusLine"></div>
+        </div>
+      </div>
+      <div id="statusBanner" class="status-banner" style="display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_ROOT = 'https://api.jsonstorage.net/v1/json';
+const DEMO_API_KEY = '8969a471-87b7-4758-9f34-b090d396d9bb';
+
+function defaultState(){
+  return {
+    teams: { a: { name: 'Team A', short: 'TMA', color: '#D6483C' }, b: { name: 'Team B', short: 'TMB', color: '#2F7BC4' } },
+    matchTitle: '', status: 'live', battingTeam: 'a', innings: 1,
+    score: { a: { runs:0, wickets:0, overs:0, balls:0 }, b: { runs:0, wickets:0, overs:0, balls:0 } },
+    thisOver: [], updatedAt: Date.now()
+  };
+}
+
+let state = defaultState();
+let historyStack = [];
+let lastWriteAt = 0;
+let currentView = 'home';
+let matchId = null;
+
+function cloneState(s){ return JSON.parse(JSON.stringify(s)); }
+function getParam(name){ return new URLSearchParams(window.location.search).get(name); }
+
+async function createMatch(){
+  const btn = document.getElementById('createMatchBtn');
+  const statusEl = document.getElementById('createStatus');
+  btn.disabled = true; btn.textContent = 'Bana rahe hain…'; statusEl.textContent=''; statusEl.className='status-msg';
+  try{
+    const url = API_ROOT + '?apiKey=' + DEMO_API_KEY + '&name=scorecast-' + Date.now();
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(defaultState())
+    });
+    if(!res.ok){
+      const bodyText = await res.text().catch(()=> '');
+      throw new Error('HTTP ' + res.status + ' ' + bodyText.slice(0,120));
+    }
+    const data = await res.json();
+    const u = new URL(data.uri);
+    const parts = u.pathname.split('/').filter(Boolean); // ['v1','json',userId,itemId]
+    const userId = parts[2], itemId = parts[3];
+    if(!userId || !itemId) throw new Error('unexpected response shape');
+    const appUrl = new URL(window.location.href);
+    appUrl.searchParams.set('match', userId + '_' + itemId);
+    appUrl.hash = '';
+    window.location.href = appUrl.toString();
+  }catch(e){
+    btn.disabled = false; btn.textContent = 'Match Banao';
+    statusEl.textContent = 'Masla: ' + e.message; statusEl.className='status-msg err';
+    console.error('createMatch failed', e);
+  }
+}
+
+function matchApiUrl(){
+  if(!matchId) return null;
+  const [userId, itemId] = matchId.split('_');
+  if(!userId || !itemId) return null;
+  return API_ROOT + '/' + userId + '/' + itemId;
+}
+
+async function loadState(){
+  const url = matchApiUrl();
+  if(!url) return false;
+  try{
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    if(!res.ok) return false;
+    state = await res.json();
+    return true;
+  }catch(e){ return false; }
+}
+
+async function saveState(){
+  const url = matchApiUrl();
+  if(!url) return false;
+  state.updatedAt = Date.now();
+  lastWriteAt = state.updatedAt;
+  try{
+    await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(state)
+    });
+    return true;
+  }catch(e){ console.error('save failed', e); return false; }
+}
+
+function pushHistory(){ historyStack.push(cloneState(state)); if(historyStack.length>25) historyStack.shift(); }
+function crr(t){ const o=t.overs+t.balls/6; return o<=0 ? '0.00' : (t.runs/o).toFixed(2); }
+function oversStr(t){ return t.overs+'.'+t.balls; }
+function addBallEvent(kind,label){ state.thisOver.push({kind,label}); }
+function resetOverIfNeeded(t){ if(t.balls>=6){ t.overs+=1; t.balls=0; state.thisOver=[]; } }
+
+function scoreRun(runs){
+  pushHistory();
+  const t = state.score[state.battingTeam];
+  t.runs += runs; t.balls += 1;
+  addBallEvent(runs===4?'four':runs===6?'six':'normal', String(runs));
+  resetOverIfNeeded(t);
+  renderControl(); saveState();
+}
+function scoreExtra(type){
+  pushHistory();
+  const t = state.score[state.battingTeam];
+  if(type==='wd'){ t.runs+=1; addBallEvent('extra','Wd'); }
+  else if(type==='nb'){ t.runs+=1; addBallEvent('extra','Nb'); }
+  else if(type==='b1'){ t.runs+=1; t.balls+=1; addBallEvent('normal','B1'); resetOverIfNeeded(t); }
+  else if(type==='lb1'){ t.runs+=1; t.balls+=1; addBallEvent('normal','Lb1'); resetOverIfNeeded(t); }
+  renderControl(); saveState();
+}
+function scoreWicket(){
+  pushHistory();
+  const t = state.score[state.battingTeam];
+  t.wickets+=1; t.balls+=1; addBallEvent('wicket','W');
+  resetOverIfNeeded(t);
+  renderControl(); saveState();
+}
+function undoLast(){ if(historyStack.length===0) return; state = historyStack.pop(); renderControl(); saveState(); }
+function switchInnings(){
+  if(state.innings===2) return;
+  pushHistory(); state.innings = 2; state.battingTeam = state.battingTeam==='a'?'b':'a'; state.thisOver=[];
+  renderControl(); saveState();
+}
+function setBattingTeam(team){
+  if(state.innings===2) return;
+  pushHistory(); state.battingTeam = team; renderControl(); saveState();
+}
+function resetMatch(){
+  if(!confirm('Reset the entire match? This clears all scores.')) return;
+  state = defaultState(); historyStack = [];
+  renderControl(); saveState();
+}
+function chipClass(ev){
+  if(ev.kind==='four') return 'chip four';
+  if(ev.kind==='six') return 'chip six';
+  if(ev.kind==='wicket') return 'chip wicket';
+  if(ev.kind==='extra') return 'chip extra';
+  return 'chip';
+}
+
+function renderControl(){
+  document.getElementById('nameA').value = state.teams.a.name;
+  document.getElementById('shortA').value = state.teams.a.short;
+  document.getElementById('colorA').value = state.teams.a.color;
+  document.getElementById('nameB').value = state.teams.b.name;
+  document.getElementById('shortB').value = state.teams.b.short;
+  document.getElementById('colorB').value = state.teams.b.color;
+  document.getElementById('matchTitle').value = state.matchTitle;
+  document.getElementById('statusSelect').value = state.status;
+
+  const mA = document.getElementById('mirrorA');
+  mA.querySelector('.code').textContent = state.teams.a.short;
+  mA.querySelector('.runs').textContent = state.score.a.runs+'/'+state.score.a.wickets;
+  mA.querySelector('.overs').textContent = oversStr(state.score.a)+' ov';
+
+  const mB = document.getElementById('mirrorB');
+  mB.querySelector('.code').textContent = state.teams.b.short;
+  mB.querySelector('.runs').textContent = state.score.b.runs+'/'+state.score.b.wickets;
+  mB.querySelector('.overs').textContent = oversStr(state.score.b)+' ov';
+
+  document.getElementById('battingABtn').classList.toggle('active', state.battingTeam==='a');
+  document.getElementById('battingBBtn').classList.toggle('active', state.battingTeam==='b');
+
+  const switchBtn = document.getElementById('switchInningsBtn');
+  switchBtn.disabled = state.innings===2;
+  switchBtn.style.opacity = state.innings===2 ? 0.4 : 1;
+
+  const targetLine = document.getElementById('targetLine');
+  if(state.innings===2){
+    const bowling = state.battingTeam==='a'?'b':'a';
+    const target = state.score[bowling].runs+1;
+    const need = target - state.score[state.battingTeam].runs;
+    targetLine.style.display='block';
+    targetLine.textContent = state.teams[state.battingTeam].short+' need '+Math.max(need,0)+' runs to win';
+  } else { targetLine.style.display='none'; }
+
+  const preview = document.getElementById('overPreview');
+  preview.innerHTML='';
+  state.thisOver.forEach(ev=>{
+    const d=document.createElement('div'); d.className=chipClass(ev); d.textContent=ev.label; preview.appendChild(d);
+  });
+}
+
+function renderDisplay(){
+  document.getElementById('codeA').textContent = state.teams.a.short;
+  document.getElementById('codeB').textContent = state.teams.b.short;
+  document.getElementById('badgeA').style.background = state.teams.a.color;
+  document.getElementById('badgeA').textContent = state.teams.a.short.slice(0,3);
+  document.getElementById('badgeB').style.background = state.teams.b.color;
+  document.getElementById('badgeB').textContent = state.teams.b.short.slice(0,3);
+
+  document.getElementById('scoreA').innerHTML = state.score.a.runs+'<small>/'+state.score.a.wickets+'</small>';
+  document.getElementById('scoreB').innerHTML = state.score.b.runs+'<small>/'+state.score.b.wickets+'</small>';
+  document.getElementById('oversA').textContent = oversStr(state.score.a)+' ov · CRR '+crr(state.score.a);
+  document.getElementById('oversB').textContent = oversStr(state.score.b)+' ov · CRR '+crr(state.score.b);
+
+  document.getElementById('blockA').classList.toggle('batting', state.battingTeam==='a');
+  document.getElementById('blockB').classList.toggle('batting', state.battingTeam==='b');
+
+  document.getElementById('matchTitleText').textContent = state.matchTitle || '';
+  document.getElementById('liveTag').style.display = state.status==='live' ? 'flex' : 'none';
+
+  const ballChips = document.getElementById('ballChips');
+  ballChips.innerHTML='';
+  state.thisOver.forEach(ev=>{
+    const d=document.createElement('div'); d.className='ball'+(ev.kind!=='normal'?' '+ev.kind:''); d.textContent=ev.label; ballChips.appendChild(d);
+  });
+
+  const statusLine=document.getElementById('statusLine');
+  const banner=document.getElementById('statusBanner');
+  const mainWrap=document.getElementById('bugMainWrap');
+
+  if(state.status==='break'||state.status==='rain'||state.status==='ended'){
+    mainWrap.style.display='none'; banner.style.display='block';
+    banner.textContent = state.status==='break' ? 'Innings Break' : state.status==='rain' ? 'Rain Delay' : 'Match Ended';
+  } else {
+    mainWrap.style.display='block'; banner.style.display='none';
+    if(state.innings===2){
+      const bowling = state.battingTeam==='a'?'b':'a';
+      const target = state.score[bowling].runs+1;
+      const need = target - state.score[state.battingTeam].runs;
+      statusLine.textContent = 'Need '+Math.max(need,0)+' to win';
+    } else { statusLine.textContent=''; }
+  }
+}
+
+function renderHomeMirror(){
+  const card = document.getElementById('homeMirrorCard');
+  card.style.display='block';
+  document.getElementById('hmBadgeA').style.background = state.teams.a.color;
+  document.getElementById('hmBadgeA').textContent = state.teams.a.short.slice(0,3);
+  document.getElementById('hmCodeA').textContent = state.teams.a.short;
+  document.getElementById('hmRunsA').textContent = state.score.a.runs+'/'+state.score.a.wickets;
+  document.getElementById('hmBadgeB').style.background = state.teams.b.color;
+  document.getElementById('hmBadgeB').textContent = state.teams.b.short.slice(0,3);
+  document.getElementById('hmCodeB').textContent = state.teams.b.short;
+  document.getElementById('hmRunsB').textContent = state.score.b.runs+'/'+state.score.b.wickets;
+}
+
+function setView(view){
+  currentView = view;
+  document.getElementById('homeView').classList.toggle('active', view==='home');
+  document.getElementById('controlView').classList.toggle('active', view==='control');
+  document.getElementById('displayView').classList.toggle('active', view==='display');
+  document.body.classList.toggle('display-mode', view==='display');
+  document.body.classList.toggle('app-mode', view!=='display');
+  if(view==='home' && matchId) renderHomeMirror();
+  if(view==='control') renderControl();
+  if(view==='display') renderDisplay();
+}
+
+function linkWithout(hash){
+  const url = new URL(window.location.href);
+  url.hash = hash;
+  return url.toString();
+}
+
+async function copyField(inputId, btnId){
+  const input = document.getElementById(inputId);
+  const btn = document.getElementById(btnId);
+  try{
+    await navigator.clipboard.writeText(input.value);
+    btn.textContent='Copied!'; btn.classList.add('copied');
+  }catch(e){
+    input.select(); input.setSelectionRange(0, 9999);
+    btn.textContent='Select & Copy';
+  }
+  setTimeout(()=>{ btn.textContent='Copy'; btn.classList.remove('copied'); }, 2200);
+}
+
+function wireEvents(){
+  document.getElementById('createMatchBtn').addEventListener('click', createMatch);
+  document.getElementById('goControlBtn')?.addEventListener('click', ()=>setView('control'));
+  document.getElementById('goHomeBtn').addEventListener('click', ()=>setView('home'));
+  document.getElementById('copyScoringBtn')?.addEventListener('click', ()=>copyField('scoringLinkInput','copyScoringBtn'));
+  document.getElementById('copyOverlayBtn')?.addEventListener('click', ()=>copyField('overlayLinkInput','copyOverlayBtn'));
+
+  document.querySelectorAll('.btn-run').forEach(btn=>btn.addEventListener('click',()=>scoreRun(parseInt(btn.dataset.run))));
+  document.querySelectorAll('.btn-extra').forEach(btn=>btn.addEventListener('click',()=>scoreExtra(btn.dataset.extra)));
+  document.getElementById('wicketBtn').addEventListener('click', scoreWicket);
+  document.getElementById('undoBtn').addEventListener('click', undoLast);
+  document.getElementById('resetBtn').addEventListener('click', resetMatch);
+  document.getElementById('switchInningsBtn').addEventListener('click', switchInnings);
+  document.getElementById('battingABtn').addEventListener('click', ()=>setBattingTeam('a'));
+  document.getElementById('battingBBtn').addEventListener('click', ()=>setBattingTeam('b'));
+
+  const debounceSave = (()=>{ let t; return ()=>{ clearTimeout(t); t=setTimeout(saveState,350); }; })();
+  document.getElementById('nameA').addEventListener('input', e=>{ state.teams.a.name=e.target.value; debounceSave(); });
+  document.getElementById('shortA').addEventListener('input', e=>{ state.teams.a.short=e.target.value.toUpperCase(); renderControl(); debounceSave(); });
+  document.getElementById('colorA').addEventListener('input', e=>{ state.teams.a.color=e.target.value; renderControl(); debounceSave(); });
+  document.getElementById('nameB').addEventListener('input', e=>{ state.teams.b.name=e.target.value; debounceSave(); });
+  document.getElementById('shortB').addEventListener('input', e=>{ state.teams.b.short=e.target.value.toUpperCase(); renderControl(); debounceSave(); });
+  document.getElementById('colorB').addEventListener('input', e=>{ state.teams.b.color=e.target.value; renderControl(); debounceSave(); });
+  document.getElementById('matchTitle').addEventListener('input', e=>{ state.matchTitle=e.target.value; renderControl(); debounceSave(); });
+  document.getElementById('statusSelect').addEventListener('change', e=>{ state.status=e.target.value; renderControl(); saveState(); });
+}
+
+function setSyncStatus(ok){
+  const dot=document.getElementById('syncDot'); const text=document.getElementById('syncText');
+  if(!dot) return;
+  dot.classList.toggle('ok', ok); text.textContent = ok ? 'Synced' : 'Reconnecting…';
+}
+
+function pollLoop(){
+  const url = matchApiUrl();
+  if(!url) return;
+  setInterval(async ()=>{
+    try{
+      const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if(!res.ok){ setSyncStatus(false); return; }
+      const remote = await res.json();
+      if(!remote.updatedAt || remote.updatedAt >= lastWriteAt){
+        state = remote;
+        if(currentView==='control') renderControl();
+        if(currentView==='display') renderDisplay();
+        if(currentView==='home') renderHomeMirror();
+      }
+      setSyncStatus(true);
+    }catch(e){ setSyncStatus(false); }
+  }, 1500);
+}
+
+async function init(){
+  matchId = getParam('match');
+  wireEvents();
+
+  if(matchId){
+    document.getElementById('noMatchCard').style.display = 'none';
+    document.getElementById('matchLinksBlock').style.display = 'block';
+    document.getElementById('scoringLinkInput').value = linkWithout('');
+    document.getElementById('overlayLinkInput').value = linkWithout('#display');
+
+    const ok = await loadState();
+    if(!ok){ /* first time this blob is empty-ish or fetch failed; keep default and try saving */ await saveState(); }
+
+    const initialHash = window.location.hash.replace('#','');
+    setView(initialHash==='display' ? 'display' : 'home');
+    setSyncStatus(true);
+    pollLoop();
+  } else {
+    setView('home');
+  }
+}
+init();
+</script>
+</body>
+</html>
