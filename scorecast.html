@@ -121,7 +121,7 @@
   .status-msg.ok{ color: #8FDBA8; }
 
   /* control panel */
-  .sync-pill{ display:inline-flex; align-items:center; gap:6px; font-size:11px; color: var(--mist); margin-bottom:14px; }
+  .sync-pill{ display:inline-flex; align-items:center; gap:6px; font-size:11px; color: var(--mist); margin-bottom:14px; flex-wrap:wrap; }
   .sync-dot{ width:6px; height:6px; border-radius:50%; background: var(--mist); }
   .sync-dot.ok{ background:#5FBF7F; }
 
@@ -186,53 +186,70 @@
   /* display / overlay */
   .overlay-stage{ position:fixed; inset:0; display:flex; align-items:flex-end; justify-content:center; padding-bottom:4%; font-family: var(--font-body); }
   .bug{
-    width:min(92vw,760px); border-radius:14px; overflow:hidden; background: linear-gradient(180deg, #123328 0%, #0A2018 100%);
+    width:min(94vw,860px); border-radius:14px; overflow:hidden; background: linear-gradient(180deg, #123328 0%, #0A2018 100%);
     box-shadow: 0 16px 40px rgba(0,0,0,0.5); border:1px solid rgba(246,248,244,0.10); position:relative;
   }
   .bug::before{ content:''; position:absolute; inset:0; pointer-events:none; background: radial-gradient(600px 80px at 15% 0%, rgba(242,180,65,0.10), transparent 70%); }
-  .bug-title{ display:flex; align-items:center; gap:8px; padding:7px 16px; background: rgba(0,0,0,0.28); position:relative; z-index:1; }
+
   .live-tag{
     display:flex; align-items:center; gap:5px; font-family:var(--font-display); font-size:10px; font-weight:700; letter-spacing:0.1em; color:#fff;
-    background: var(--live-red); padding:2px 8px 2px 6px; border-radius:20px;
+    background: var(--live-red); padding:3px 9px 3px 7px; border-radius:20px; flex-shrink:0;
   }
   .live-dot{ width:6px; height:6px; border-radius:50%; background:#fff; animation: pulse 1.6s infinite; }
   @keyframes pulse{ 0%{box-shadow:0 0 0 0 rgba(255,255,255,0.6);} 70%{box-shadow:0 0 0 7px rgba(255,255,255,0);} 100%{box-shadow:0 0 0 0 rgba(255,255,255,0);} }
-  .match-title{ font-size:11.5px; letter-spacing:0.05em; color: var(--mist); text-transform:uppercase; }
 
-  .bug-main{ display:flex; align-items:stretch; position:relative; z-index:1; }
-  .team-block{ flex:1; display:flex; align-items:center; gap:11px; padding:12px 16px; position:relative; }
-  .team-block.b{ flex-direction:row-reverse; text-align:right; }
-  .team-block.batting{ background: rgba(246,248,244,0.05); }
-  .team-block.batting::after{ content:''; position:absolute; left:16px; right:16px; bottom:0; height:2px; background: var(--gold); }
-  .badge-lg{
-    width:40px; height:40px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center;
-    font-family: var(--font-display); font-weight:700; font-size:13px; color:#fff; border:2px solid rgba(255,255,255,0.3);
+  .score-line{
+    display:flex; align-items:center; gap:12px; padding:11px 16px; position:relative; z-index:1;
+    overflow-x:auto; scrollbar-width:none;
   }
-  .team-info{ display:flex; flex-direction:column; }
-  .team-code{ font-family: var(--font-display); font-weight:600; font-size:14px; letter-spacing:0.03em; color: var(--floodlight); }
-  .team-score{ font-family: var(--font-hero); font-size:32px; letter-spacing:0.01em; color: var(--floodlight); line-height:1; }
-  .team-score small{ font-size:16px; font-weight:500; color: var(--mist); margin:0 3px; font-family: var(--font-display); }
-  .team-overs{ font-size:10.5px; color: var(--mist); margin-top:2px; }
+  .score-line::-webkit-scrollbar{ display:none; }
+  .sl-team{ display:flex; align-items:center; gap:9px; flex-shrink:0; }
+  .sl-team.b{ flex-direction:row-reverse; }
+  .badge-lg{
+    width:36px; height:36px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-display); font-weight:700; font-size:12px; color:#fff; border:2px solid rgba(255,255,255,0.3);
+    transition: box-shadow 0.2s;
+  }
+  .sl-team.batting .badge-lg{ box-shadow: 0 0 0 2px var(--gold); }
+  .sl-namecode{ display:flex; flex-direction:column; line-height:1.15; }
+  .sl-team.b .sl-namecode{ align-items:flex-end; text-align:right; }
+  .sl-fullname{ font-size:10px; color: var(--mist); text-transform:uppercase; letter-spacing:0.04em; max-width:90px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sl-code{ font-family: var(--font-display); font-weight:600; font-size:13px; color: var(--floodlight); }
+  .sl-score{ display:flex; align-items:baseline; gap:4px; flex-shrink:0; }
+  .sl-runs{ font-family: var(--font-hero); font-size:30px; letter-spacing:0.01em; color: var(--floodlight); line-height:1; }
+  .sl-wkts{ font-family: var(--font-display); font-size:16px; color: var(--mist); font-weight:500; }
+  .sl-overs{ font-size:11px; color: var(--mist); flex-shrink:0; }
 
-  .bug-divider{ width:1px; background: rgba(246,248,244,0.14); margin:10px 0; }
+  .sl-center{
+    flex:1; min-width:70px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:0 8px;
+  }
+  .sl-vs{ font-family: var(--font-display); font-size:10px; color: var(--mist); letter-spacing:0.14em; }
+  .sl-striker{ font-size:11px; color: var(--gold); font-weight:600; white-space:nowrap; max-width:140px; overflow:hidden; text-overflow:ellipsis; }
 
-  .bug-foot{ display:flex; align-items:center; justify-content:space-between; padding:8px 16px 10px; background: rgba(0,0,0,0.22); gap:10px; position:relative; z-index:1; }
-  .this-over{ display:flex; gap:5px; align-items:center; }
-  .this-over .label{ font-size:9.5px; color: var(--mist); margin-right:6px; text-transform:uppercase; letter-spacing:0.08em; font-weight:600; }
+  .bug-foot{
+    display:flex; align-items:center; justify-content:space-between; padding:7px 16px 9px; background: rgba(0,0,0,0.24); gap:10px; position:relative; z-index:1;
+    border-top: 1px solid rgba(246,248,244,0.06);
+  }
+  .foot-left{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .match-title{ font-size:10.5px; letter-spacing:0.04em; color: var(--mist); text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .this-over{ display:flex; gap:5px; align-items:center; flex-shrink:0; }
+  .this-over .label{ font-size:9px; color: var(--mist); margin-right:5px; text-transform:uppercase; letter-spacing:0.06em; font-weight:600; }
   .ball{
-    width:19px; height:19px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:700;
+    width:17px; height:17px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:700;
     font-family: var(--font-display); background: rgba(246,248,244,0.12); color: var(--floodlight);
   }
   .ball.four{ background: var(--gold); color: var(--night); }
   .ball.six{ background:#fff; color: var(--night); }
   .ball.wicket{ background: var(--live-red); color:#fff; }
   .ball.extra{ background:transparent; border:1px dashed rgba(246,248,244,0.35); color: var(--mist); }
-  .status-line{ font-size:11px; color: var(--gold); font-weight:600; white-space:nowrap; }
+  .status-line{ font-size:10.5px; color: var(--gold); font-weight:600; white-space:nowrap; flex-shrink:0; }
 
   .status-banner{ padding:20px; text-align:center; font-family: var(--font-hero); font-size:22px; letter-spacing:0.05em; color: var(--floodlight); text-transform:uppercase; position:relative; z-index:1; }
 
   @media (max-width:480px){
-    .team-score{ font-size:26px; } .team-code{ font-size:12px; } .ball{ width:16px; height:16px; font-size:8.5px; } .app-title{ font-size:34px; }
+    .sl-runs{ font-size:24px; } .sl-code{ font-size:11px; } .badge-lg{ width:30px; height:30px; font-size:10px; }
+    .ball{ width:15px; height:15px; font-size:8px; } .app-title{ font-size:34px; } .sl-fullname{ display:none; }
+
   }
 </style>
 </head>
@@ -349,6 +366,9 @@
         <div class="field"><label>Match title (overlay pe show hoga)</label><input type="text" id="matchTitle" maxlength="40" placeholder="e.g. Tapeball Cup — Final"></div>
       </div>
       <div class="field-row">
+        <div class="field"><label>Striker (on-strike batsman)</label><input type="text" id="strikerName" maxlength="24" placeholder="e.g. Babar Ali"></div>
+      </div>
+      <div class="field-row">
         <div class="field"><label>Status</label>
           <select id="statusSelect">
             <option value="live">Live</option>
@@ -402,34 +422,46 @@
 <div id="displayView" class="view">
   <div class="overlay-stage">
     <div class="bug">
-      <div class="bug-title">
-        <span class="live-tag" id="liveTag"><span class="live-dot"></span>LIVE</span>
-        <span class="match-title" id="matchTitleText"></span>
-      </div>
       <div id="bugMainWrap">
-        <div class="bug-main">
-          <div class="team-block" id="blockA">
+        <div class="score-line">
+          <span class="live-tag" id="liveTag"><span class="live-dot"></span>LIVE</span>
+
+          <div class="sl-team" id="blockA">
             <div class="badge-lg" id="badgeA"></div>
-            <div class="team-info">
-              <span class="team-code" id="codeA">TM A</span>
-              <span class="team-score" id="scoreA">0<small>/0</small></span>
-              <span class="team-overs" id="oversA">0.0 ov</span>
+            <div class="sl-namecode">
+              <span class="sl-fullname" id="fullnameA">Team A</span>
+              <span class="sl-code" id="codeA">TMA</span>
             </div>
           </div>
-          <div class="bug-divider"></div>
-          <div class="team-block b" id="blockB">
+          <div class="sl-score">
+            <span class="sl-runs" id="runsA">0</span><span class="sl-wkts" id="wktsA">/0</span>
+          </div>
+          <span class="sl-overs" id="oversA">(0.0)</span>
+
+          <div class="sl-center">
+            <span class="sl-vs">VS</span>
+            <span class="sl-striker" id="strikerText"></span>
+          </div>
+
+          <span class="sl-overs" id="oversB">(0.0)</span>
+          <div class="sl-score">
+            <span class="sl-runs" id="runsB">0</span><span class="sl-wkts" id="wktsB">/0</span>
+          </div>
+          <div class="sl-team b" id="blockB">
             <div class="badge-lg" id="badgeB"></div>
-            <div class="team-info">
-              <span class="team-code" id="codeB">TM B</span>
-              <span class="team-score" id="scoreB">0<small>/0</small></span>
-              <span class="team-overs" id="oversB">0.0 ov</span>
+            <div class="sl-namecode">
+              <span class="sl-fullname" id="fullnameB">Team B</span>
+              <span class="sl-code" id="codeB">TMB</span>
             </div>
           </div>
         </div>
         <div class="bug-foot">
-          <div class="this-over" id="thisOverWrap">
-            <span class="label">This Over</span>
-            <div id="ballChips" style="display:flex; gap:5px;"></div>
+          <div class="foot-left">
+            <span class="match-title" id="matchTitleText"></span>
+            <div class="this-over" id="thisOverWrap">
+              <span class="label">This Over</span>
+              <div id="ballChips" style="display:flex; gap:5px;"></div>
+            </div>
           </div>
           <div class="status-line" id="statusLine"></div>
         </div>
@@ -446,7 +478,7 @@ const DEMO_API_KEY = '8969a471-87b7-4758-9f34-b090d396d9bb';
 function defaultState(){
   return {
     teams: { a: { name: 'Team A', short: 'TMA', color: '#D6483C' }, b: { name: 'Team B', short: 'TMB', color: '#2F7BC4' } },
-    matchTitle: '', status: 'live', battingTeam: 'a', innings: 1,
+    matchTitle: '', striker: '', status: 'live', battingTeam: 'a', innings: 1,
     score: { a: { runs:0, wickets:0, overs:0, balls:0 }, b: { runs:0, wickets:0, overs:0, balls:0 } },
     thisOver: [], updatedAt: Date.now()
   };
@@ -496,7 +528,7 @@ function matchApiUrl(){
   if(!matchId) return null;
   const [userId, itemId] = matchId.split('_');
   if(!userId || !itemId) return null;
-  return API_ROOT + '/' + userId + '/' + itemId;
+  return API_ROOT + '/' + userId + '/' + itemId + '?apiKey=' + DEMO_API_KEY;
 }
 
 async function loadState(){
@@ -516,13 +548,19 @@ async function saveState(){
   state.updatedAt = Date.now();
   lastWriteAt = state.updatedAt;
   try{
-    await fetch(url, {
+    const res = await fetch(url, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify(state)
     });
+    if(!res.ok){
+      const bodyText = await res.text().catch(()=> '');
+      setSyncStatus(false, 'Save failed: HTTP ' + res.status + ' ' + bodyText.slice(0,100));
+      return false;
+    }
+    setSyncStatus(true);
     return true;
-  }catch(e){ console.error('save failed', e); return false; }
+  }catch(e){ setSyncStatus(false, 'Save failed: ' + e.message); return false; }
 }
 
 function pushHistory(){ historyStack.push(cloneState(state)); if(historyStack.length>25) historyStack.shift(); }
@@ -586,6 +624,7 @@ function renderControl(){
   document.getElementById('shortB').value = state.teams.b.short;
   document.getElementById('colorB').value = state.teams.b.color;
   document.getElementById('matchTitle').value = state.matchTitle;
+  document.getElementById('strikerName').value = state.striker || '';
   document.getElementById('statusSelect').value = state.status;
 
   const mA = document.getElementById('mirrorA');
@@ -624,19 +663,24 @@ function renderControl(){
 function renderDisplay(){
   document.getElementById('codeA').textContent = state.teams.a.short;
   document.getElementById('codeB').textContent = state.teams.b.short;
+  document.getElementById('fullnameA').textContent = state.teams.a.name;
+  document.getElementById('fullnameB').textContent = state.teams.b.name;
   document.getElementById('badgeA').style.background = state.teams.a.color;
   document.getElementById('badgeA').textContent = state.teams.a.short.slice(0,3);
   document.getElementById('badgeB').style.background = state.teams.b.color;
   document.getElementById('badgeB').textContent = state.teams.b.short.slice(0,3);
 
-  document.getElementById('scoreA').innerHTML = state.score.a.runs+'<small>/'+state.score.a.wickets+'</small>';
-  document.getElementById('scoreB').innerHTML = state.score.b.runs+'<small>/'+state.score.b.wickets+'</small>';
-  document.getElementById('oversA').textContent = oversStr(state.score.a)+' ov · CRR '+crr(state.score.a);
-  document.getElementById('oversB').textContent = oversStr(state.score.b)+' ov · CRR '+crr(state.score.b);
+  document.getElementById('runsA').textContent = state.score.a.runs;
+  document.getElementById('wktsA').textContent = '/'+state.score.a.wickets;
+  document.getElementById('runsB').textContent = state.score.b.runs;
+  document.getElementById('wktsB').textContent = '/'+state.score.b.wickets;
+  document.getElementById('oversA').textContent = '('+oversStr(state.score.a)+')';
+  document.getElementById('oversB').textContent = '('+oversStr(state.score.b)+')';
 
   document.getElementById('blockA').classList.toggle('batting', state.battingTeam==='a');
   document.getElementById('blockB').classList.toggle('batting', state.battingTeam==='b');
 
+  document.getElementById('strikerText').textContent = state.striker ? state.striker : '';
   document.getElementById('matchTitleText').textContent = state.matchTitle || '';
   document.getElementById('liveTag').style.display = state.status==='live' ? 'flex' : 'none';
 
@@ -732,13 +776,15 @@ function wireEvents(){
   document.getElementById('shortB').addEventListener('input', e=>{ state.teams.b.short=e.target.value.toUpperCase(); renderControl(); debounceSave(); });
   document.getElementById('colorB').addEventListener('input', e=>{ state.teams.b.color=e.target.value; renderControl(); debounceSave(); });
   document.getElementById('matchTitle').addEventListener('input', e=>{ state.matchTitle=e.target.value; renderControl(); debounceSave(); });
+  document.getElementById('strikerName').addEventListener('input', e=>{ state.striker=e.target.value; renderControl(); debounceSave(); });
   document.getElementById('statusSelect').addEventListener('change', e=>{ state.status=e.target.value; renderControl(); saveState(); });
 }
 
-function setSyncStatus(ok){
+function setSyncStatus(ok, message){
   const dot=document.getElementById('syncDot'); const text=document.getElementById('syncText');
   if(!dot) return;
-  dot.classList.toggle('ok', ok); text.textContent = ok ? 'Synced' : 'Reconnecting…';
+  dot.classList.toggle('ok', ok);
+  text.textContent = ok ? 'Synced' : (message || 'Reconnecting…');
 }
 
 function pollLoop(){
@@ -747,7 +793,7 @@ function pollLoop(){
   setInterval(async ()=>{
     try{
       const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-      if(!res.ok){ setSyncStatus(false); return; }
+      if(!res.ok){ setSyncStatus(false, 'Sync failed: HTTP ' + res.status); return; }
       const remote = await res.json();
       if(!remote.updatedAt || remote.updatedAt >= lastWriteAt){
         state = remote;
@@ -756,7 +802,7 @@ function pollLoop(){
         if(currentView==='home') renderHomeMirror();
       }
       setSyncStatus(true);
-    }catch(e){ setSyncStatus(false); }
+    }catch(e){ setSyncStatus(false, 'Sync failed: ' + e.message); }
   }, 1500);
 }
 
