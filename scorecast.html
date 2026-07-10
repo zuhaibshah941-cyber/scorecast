@@ -614,11 +614,17 @@ function matchApiUrl(){
   return API_ROOT + '/' + userId + '/' + itemId + '?apiKey=' + DEMO_API_KEY;
 }
 
+function matchReadUrl(){
+  const base = matchApiUrl();
+  if(!base) return null;
+  return base + '&_ts=' + Date.now();
+}
+
 async function loadState(){
-  const url = matchApiUrl();
+  const url = matchReadUrl();
   if(!url) return false;
   try{
-    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    const res = await fetch(url, { cache: 'no-store', headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' } });
     if(!res.ok) return false;
     state = sanitizeState(await res.json());
     return true;
@@ -946,11 +952,12 @@ function setSyncStatus(ok, message){
 }
 
 function pollLoop(){
-  const url = matchApiUrl();
-  if(!url) return;
+  if(!matchApiUrl()) return;
   setInterval(async ()=>{
+    const url = matchReadUrl();
+    if(!url) return;
     try{
-      const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      const res = await fetch(url, { cache: 'no-store', headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' } });
       if(!res.ok){ setSyncStatus(false, 'Sync failed: HTTP ' + res.status); return; }
       const remote = sanitizeState(await res.json());
       if(!remote.updatedAt || remote.updatedAt >= lastWriteAt){
@@ -961,7 +968,7 @@ function pollLoop(){
       }
       setSyncStatus(true);
     }catch(e){ setSyncStatus(false, 'Sync failed: ' + e.message); }
-  }, 1500);
+  }, 1200);
 }
 
 async function init(){
