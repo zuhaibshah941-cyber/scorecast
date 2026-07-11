@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitHub Write Test</title>
+<style>
+  body{ font-family: sans-serif; background:#0F241D; color:#F6F8F4; padding:20px; }
+  h2{ font-size:17px; }
+  input{ width:100%; padding:10px; margin-bottom:10px; border-radius:8px; border:1px solid #333; background:#16332A; color:#fff; box-sizing:border-box; }
+  button{ padding:12px 20px; border-radius:8px; border:none; background:#F2B441; color:#0F241D; font-weight:bold; cursor:pointer; }
+  .row{ padding:14px; margin-top:14px; border-radius:10px; background:#16332A; font-size:13px; line-height:1.6; white-space:pre-wrap; word-break:break-word; }
+  .ok{ border-left:4px solid #5FBF7F; }
+  .err{ border-left:4px solid #E1483C; }
+</style>
+</head>
+<body>
+<h2>GitHub Write Test</h2>
+<p style="font-size:13px; color:#9FB6AC;">Apna GitHub username, repo naam, aur token daal kar test karain.</p>
+<input type="text" id="owner" placeholder="GitHub username (e.g. zuhaibshah941-cyber)">
+<input type="text" id="repo" placeholder="Repo naam (e.g. scorecast)">
+<input type="text" id="token" placeholder="Apna GitHub Token paste karain">
+<button id="testBtn">Test Write</button>
+<div id="result"></div>
+
+<script>
+document.getElementById('testBtn').addEventListener('click', async () => {
+  const owner = document.getElementById('owner').value.trim();
+  const repo = document.getElementById('repo').value.trim();
+  const token = document.getElementById('token').value.trim();
+  const resultEl = document.getElementById('result');
+  resultEl.className = 'row';
+  resultEl.textContent = 'Testing...';
+
+  if(!owner || !repo || !token){
+    resultEl.className = 'row err';
+    resultEl.textContent = 'Sab fields bharein.';
+    return;
+  }
+
+  const path = 'data/write-test.json';
+  const url = 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/' + path;
+
+  function utf8ToBase64(str){ return btoa(unescape(encodeURIComponent(str))); }
+
+  try{
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({
+        message: 'write test',
+        content: utf8ToBase64(JSON.stringify({ hello: 'world', time: Date.now() }))
+      })
+    });
+    const text = await res.text();
+    if(res.ok){
+      resultEl.className = 'row ok';
+      resultEl.textContent = '✅ SUCCESS (status ' + res.status + ')\n' + text.slice(0,400);
+    } else {
+      resultEl.className = 'row err';
+      resultEl.textContent = '❌ FAILED (status ' + res.status + ')\n' + text.slice(0,400);
+    }
+  }catch(e){
+    resultEl.className = 'row err';
+    resultEl.textContent = '❌ THREW ERROR (network/CORS level)\n' + e.name + ': ' + e.message;
+  }
+});
+</script>
+</body>
+</html>
