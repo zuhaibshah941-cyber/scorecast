@@ -289,9 +289,20 @@
 
     <!-- shown when NO match exists yet on this URL -->
     <div class="card" id="noMatchCard">
-      <h3>Naya Match Shuru Karein</h3>
-      <div style="font-size:12.5px; color:var(--mist); line-height:1.6; margin-bottom:14px;">
-        Button dabate hi aapke liye ek match ban jayega aur do links milenge — ek aapke scoring ke liye, ek broadcaster ke liye.
+      <h3>Ek Dafa Ka Setup</h3>
+      <div style="font-size:12.5px; color:var(--mist); line-height:1.6; margin-bottom:12px;">
+        Sirf pehli baar chahiye — GitHub ka apna ek "Token" banayen taake ye app data save/sync kar sake:
+      </div>
+      <div class="steps" style="border-top:none; padding-top:0; margin-top:0;">
+        <div class="step"><span class="n">1</span><span><b>github.com</b> par login karain → upar right profile icon → <b>Settings</b></span></div>
+        <div class="step"><span class="n">2</span><span>Sab se neeche <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Tokens (classic)</b></span></div>
+        <div class="step"><span class="n">3</span><span><b>Generate new token (classic)</b> → koi naam den → sirf <b>public_repo</b> wala checkbox tick karain</span></div>
+        <div class="step"><span class="n">4</span><span><b>Generate token</b> dabayen → jo token milega usay copy kar lein (ye sirf ek dafa dikhega)</span></div>
+        <div class="step"><span class="n">5</span><span>Neeche paste kar ke save karain — bas ek hi dafa karna hai, is device pe hamesha ke liye yaad rahega</span></div>
+      </div>
+      <div class="link-box" style="margin-bottom:12px;">
+        <input type="text" id="apiKeyInput" placeholder="Apna GitHub Token paste karain">
+        <button class="btn-copy" id="saveKeyBtn">Save</button>
       </div>
       <button class="btn-big" id="createMatchBtn">Match Banao</button>
       <div class="status-msg" id="createStatus"></div>
@@ -326,6 +337,9 @@
         <div class="link-box">
           <input type="text" id="overlayLinkInput" readonly>
           <button class="btn-copy" id="copyOverlayBtn">Copy</button>
+        </div>
+        <div style="font-size:10.5px; color:var(--mist); margin-top:6px; line-height:1.5;">
+          Note: is link mein aapka access token chhupa hua hai taake broadcaster ki screen bhi sync ho sake — sirf trusted broadcaster ko hi dein.
         </div>
         <div class="steps">
           <div class="step"><span class="n">1</span><span>Broadcaster <b>Prism Live Studio</b> kholay → <b>My Studio</b> → <b>Widget</b> → <b>Web</b></span></div>
@@ -524,7 +538,47 @@
 </div>
 
 <script>
-const API_ROOT = 'https://api.jsonstorage.net/v1/json';
+/* ---------- GitHub-backed storage ----------
+   We store match data as a JSON file inside the same GitHub repo this page is
+   hosted from, using the GitHub Contents API. This avoids third-party storage
+   services entirely and relies only on GitHub, which the user already has an
+   account and repo for. */
+
+function githubOwnerRepo(){
+  const host = window.location.hostname; // e.g. someuser.github.io
+  const owner = host.split('.')[0];
+  const pathParts = window.location.pathname.split('/').filter(Boolean);
+  const repo = pathParts[0] || '';
+  return { owner, repo };
+}
+
+function contentsUrl(path){
+  const { owner, repo } = githubOwnerRepo();
+  return 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/' + path;
+}
+
+function utf8ToBase64(str){
+  return btoa(unescape(encodeURIComponent(str)));
+}
+function base64ToUtf8(b64){
+  return decodeURIComponent(escape(atob(b64.replace(/\n/g, ''))));
+}
+
+const GH_TOKEN_STORAGE = 'scorecast_gh_token';
+function getGhToken(){
+  const fromUrl = getParam('t');
+  if(fromUrl) return fromUrl;
+  try{ return localStorage.getItem(GH_TOKEN_STORAGE) || ''; }catch(e){ return ''; }
+}
+function setGhToken(token){
+  try{ localStorage.setItem(GH_TOKEN_STORAGE, token); return true; }catch(e){ return false; }
+}
+function ghHeaders(withAuth){
+  const h = { 'Accept': 'application/vnd.github+json' };
+  const token = getGhToken();
+  if(withAuth && token) h['Authorization'] = 'Bearer ' + token;
+  return h;
+}
 
 function defaultState(){
   return {
@@ -571,32 +625,43 @@ let historyStack = [];
 let lastWriteAt = 0;
 let currentView = 'home';
 let matchId = null;
+let currentSha = null; // tracks the latest known git blob sha for conflict-free updates
 
 function cloneState(s){ return JSON.parse(JSON.stringify(s)); }
 function getParam(name){ return new URLSearchParams(window.location.search).get(name); }
 
+function matchFilePath(){
+  if(!matchId) return null;
+  return 'data/match-' + matchId + '.json';
+}
+
 async function createMatch(){
   const btn = document.getElementById('createMatchBtn');
   const statusEl = document.getElementById('createStatus');
+  const token = getGhToken();
+  if(!token){
+    statusEl.textContent = 'Pehle upar GitHub Token save karain.'; statusEl.className='status-msg err';
+    document.getElementById('apiKeyInput').focus();
+    return;
+  }
   btn.disabled = true; btn.textContent = 'Bana rahe hain…'; statusEl.textContent=''; statusEl.className='status-msg';
   try{
-    const url = API_ROOT;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(defaultState())
+    const newId = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+    const path = 'data/match-' + newId + '.json';
+    const res = await fetch(contentsUrl(path), {
+      method: 'PUT',
+      headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders(true)),
+      body: JSON.stringify({
+        message: 'Create match ' + newId,
+        content: utf8ToBase64(JSON.stringify(defaultState()))
+      })
     });
     if(!res.ok){
       const bodyText = await res.text().catch(()=> '');
-      throw new Error('HTTP ' + res.status + ' ' + bodyText.slice(0,120));
+      throw new Error('HTTP ' + res.status + ' ' + bodyText.slice(0,150));
     }
-    const data = await res.json();
-    const u = new URL(data.uri);
-    const parts = u.pathname.split('/').filter(Boolean); // ['v1','json',userId,itemId]
-    const userId = parts[2], itemId = parts[3];
-    if(!userId || !itemId) throw new Error('unexpected response shape');
     const appUrl = new URL(window.location.href);
-    appUrl.searchParams.set('match', userId + '_' + itemId);
+    appUrl.searchParams.set('match', newId);
     appUrl.hash = '';
     window.location.href = appUrl.toString();
   }catch(e){
@@ -606,46 +671,69 @@ async function createMatch(){
   }
 }
 
-function matchApiUrl(){
-  if(!matchId) return null;
-  const [userId, itemId] = matchId.split('_');
-  if(!userId || !itemId) return null;
-  return API_ROOT + '/' + userId + '/' + itemId;
-}
-
-function matchReadUrl(){
-  const base = matchApiUrl();
-  if(!base) return null;
-  return base + '?_ts=' + Date.now();
-}
-
 async function loadState(){
-  const url = matchReadUrl();
-  if(!url) return false;
+  const path = matchFilePath();
+  if(!path) return false;
   try{
-    const res = await fetch(url, { cache: 'no-store', headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' } });
+    const res = await fetch(contentsUrl(path) + '?_ts=' + Date.now(), {
+      cache: 'no-store',
+      headers: ghHeaders(true)
+    });
     if(!res.ok) return false;
-    state = sanitizeState(await res.json());
+    const data = await res.json();
+    currentSha = data.sha;
+    state = sanitizeState(JSON.parse(base64ToUtf8(data.content)));
     return true;
   }catch(e){ return false; }
 }
 
 async function saveState(){
-  const url = matchApiUrl();
-  if(!url) return false;
+  const path = matchFilePath();
+  if(!path) return false;
+  const token = getGhToken();
+  if(!token) return false;
   state.updatedAt = Date.now();
   lastWriteAt = state.updatedAt;
   try{
-    const res = await fetch(url, {
+    const res = await fetch(contentsUrl(path), {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(state)
+      headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders(true)),
+      body: JSON.stringify({
+        message: 'Update score',
+        content: utf8ToBase64(JSON.stringify(state)),
+        sha: currentSha
+      })
     });
+    if(res.status === 409 || res.status === 422){
+      // sha conflict: refetch latest sha and retry once
+      const fresh = await fetch(contentsUrl(path) + '?_ts=' + Date.now(), { cache:'no-store', headers: ghHeaders(true) });
+      if(fresh.ok){
+        const freshData = await fresh.json();
+        currentSha = freshData.sha;
+        const retry = await fetch(contentsUrl(path), {
+          method: 'PUT',
+          headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders(true)),
+          body: JSON.stringify({ message: 'Update score', content: utf8ToBase64(JSON.stringify(state)), sha: currentSha })
+        });
+        if(!retry.ok){
+          setSyncStatus(false, 'Save failed after retry: HTTP ' + retry.status);
+          return false;
+        }
+        const retryData = await retry.json();
+        currentSha = retryData.content.sha;
+        setSyncStatus(true);
+        return true;
+      }
+      setSyncStatus(false, 'Save failed: conflict, could not refresh');
+      return false;
+    }
     if(!res.ok){
       const bodyText = await res.text().catch(()=> '');
       setSyncStatus(false, 'Save failed: HTTP ' + res.status + ' ' + bodyText.slice(0,100));
       return false;
     }
+    const data = await res.json();
+    currentSha = data.content.sha;
     setSyncStatus(true);
     return true;
   }catch(e){ setSyncStatus(false, 'Save failed: ' + e.message); return false; }
@@ -881,6 +969,14 @@ function linkWithout(hash){
   return url.toString();
 }
 
+function overlayLinkWithToken(){
+  const url = new URL(window.location.href);
+  const token = getGhToken();
+  if(token) url.searchParams.set('t', token);
+  url.hash = 'display';
+  return url.toString();
+}
+
 async function copyField(inputId, btnId){
   const input = document.getElementById(inputId);
   const btn = document.getElementById(btnId);
@@ -896,6 +992,19 @@ async function copyField(inputId, btnId){
 
 function wireEvents(){
   document.getElementById('createMatchBtn').addEventListener('click', createMatch);
+  document.getElementById('saveKeyBtn').addEventListener('click', ()=>{
+    const input = document.getElementById('apiKeyInput');
+    const key = input.value.trim();
+    const statusEl = document.getElementById('createStatus');
+    if(!key){ statusEl.textContent = 'Pehle key paste karain.'; statusEl.className='status-msg err'; return; }
+    if(setGhToken(key)){
+      statusEl.textContent = 'Key save ho gayi ✓'; statusEl.className='status-msg ok';
+      const btn = document.getElementById('saveKeyBtn'); btn.textContent='Saved'; btn.classList.add('copied');
+      setTimeout(()=>{ btn.textContent='Save'; btn.classList.remove('copied'); }, 2000);
+    } else {
+      statusEl.textContent = 'Key save nahi ho saki, browser storage band ho sakta hai.'; statusEl.className='status-msg err';
+    }
+  });
   document.getElementById('goControlBtn')?.addEventListener('click', ()=>setView('control'));
   document.getElementById('goHomeBtn').addEventListener('click', ()=>setView('home'));
   document.getElementById('copyScoringBtn')?.addEventListener('click', ()=>copyField('scoringLinkInput','copyScoringBtn'));
@@ -951,34 +1060,38 @@ function setSyncStatus(ok, message){
 }
 
 function pollLoop(){
-  if(!matchApiUrl()) return;
+  const path = matchFilePath();
+  if(!path) return;
   setInterval(async ()=>{
-    const url = matchReadUrl();
-    if(!url) return;
     try{
-      const res = await fetch(url, { cache: 'no-store', headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' } });
+      const res = await fetch(contentsUrl(path) + '?_ts=' + Date.now(), { cache: 'no-store', headers: ghHeaders(true) });
       if(!res.ok){ setSyncStatus(false, 'Sync failed: HTTP ' + res.status); return; }
-      const remote = sanitizeState(await res.json());
+      const data = await res.json();
+      const remote = sanitizeState(JSON.parse(base64ToUtf8(data.content)));
       if(!remote.updatedAt || remote.updatedAt >= lastWriteAt){
         state = remote;
+        currentSha = data.sha;
         if(currentView==='control') renderControl();
         if(currentView==='display') renderDisplay();
         if(currentView==='home') renderHomeMirror();
       }
       setSyncStatus(true);
     }catch(e){ setSyncStatus(false, 'Sync failed: ' + e.message); }
-  }, 1200);
+  }, 2500);
 }
 
 async function init(){
   matchId = getParam('match');
   wireEvents();
 
+  const savedKey = getGhToken();
+  if(savedKey){ document.getElementById('apiKeyInput').value = savedKey; }
+
   if(matchId){
     document.getElementById('noMatchCard').style.display = 'none';
     document.getElementById('matchLinksBlock').style.display = 'block';
     document.getElementById('scoringLinkInput').value = linkWithout('');
-    document.getElementById('overlayLinkInput').value = linkWithout('#display');
+    document.getElementById('overlayLinkInput').value = overlayLinkWithToken();
 
     const ok = await loadState();
     if(!ok){ /* first time this blob is empty-ish or fetch failed; keep default and try saving */ await saveState(); }
