@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Connection Test</title>
+<style>
+  body{ font-family: sans-serif; background:#0F241D; color:#F6F8F4; padding:24px; }
+  h2{ font-size:18px; }
+  .row{ padding:14px; margin-bottom:12px; border-radius:10px; background:#16332A; font-size:14px; line-height:1.5; }
+  .ok{ border-left:4px solid #5FBF7F; }
+  .err{ border-left:4px solid #E1483C; }
+  .pending{ border-left:4px solid #9FB6AC; }
+  code{ word-break:break-all; }
+</style>
+</head>
+<body>
+<h2>Connection Test</h2>
+<div id="results"></div>
+
+<script>
+const results = document.getElementById('results');
+
+function addRow(label){
+  const div = document.createElement('div');
+  div.className = 'row pending';
+  div.textContent = label + ': testing…';
+  results.appendChild(div);
+  return div;
+}
+
+async function test(label, url){
+  const row = addRow(label);
+  try{
+    const res = await fetch(url, { method: 'GET' });
+    row.className = 'row ok';
+    row.textContent = label + ': ✅ Kaam kar raha hai (status ' + res.status + ')';
+  }catch(e){
+    row.className = 'row err';
+    row.textContent = label + ': ❌ Fail — ' + e.message;
+  }
+}
+
+async function run(){
+  await test('GitHub API (general internet test)', 'https://api.github.com');
+  await test('JsonStorage API (our storage service)', 'https://api.jsonstorage.net/v1/json/test/test');
+}
+run();
+</script>
+</body>
+</html>
