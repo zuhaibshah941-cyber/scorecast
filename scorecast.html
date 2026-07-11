@@ -525,7 +525,6 @@
 
 <script>
 const API_ROOT = 'https://api.jsonstorage.net/v1/json';
-const DEMO_API_KEY = '8969a471-87b7-4758-9f34-b090d396d9bb';
 
 function defaultState(){
   return {
@@ -581,7 +580,7 @@ async function createMatch(){
   const statusEl = document.getElementById('createStatus');
   btn.disabled = true; btn.textContent = 'Bana rahe hain…'; statusEl.textContent=''; statusEl.className='status-msg';
   try{
-    const url = API_ROOT + '?apiKey=' + DEMO_API_KEY + '&name=scorecast-' + Date.now();
+    const url = API_ROOT;
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -611,13 +610,13 @@ function matchApiUrl(){
   if(!matchId) return null;
   const [userId, itemId] = matchId.split('_');
   if(!userId || !itemId) return null;
-  return API_ROOT + '/' + userId + '/' + itemId + '?apiKey=' + DEMO_API_KEY;
+  return API_ROOT + '/' + userId + '/' + itemId;
 }
 
 function matchReadUrl(){
   const base = matchApiUrl();
   if(!base) return null;
-  return base + '&_ts=' + Date.now();
+  return base + '?_ts=' + Date.now();
 }
 
 async function loadState(){
